@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Referidos</title>
+<link rel="icon" href="andamia-grua.svg" type="image/svg+xml">
+<style>
+:root{--noche:#0B0A24;--lima:#D4F24A;--panel:#17153b;--campo:#1d1b48;--linea:rgba(255,255,255,.3);--suave:rgba(255,255,255,.72);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--noche);color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+header.wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header img{height:36px;max-width:55vw}
+.lado{display:flex;align-items:center;gap:12px}
+h1,h2{margin:0 0 8px;line-height:1.2}
+h1{font-size:1.4rem}h2{font-size:1.2rem}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;background:var(--campo);border:1px solid var(--linea);border-radius:8px}
+textarea{min-height:80px}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--lima);background:var(--lima);color:var(--noche);font-weight:700;cursor:pointer}
+button.sec{background:transparent;color:#fff;border-color:var(--linea)}
+button.peligro{background:transparent;color:#ff9d9d;border-color:#ff9d9d}
+a{color:var(--lima)}
+:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
+.panel{background:var(--panel);border-radius:12px;padding:16px;margin-bottom:12px}
+.grande{font-size:1.25rem;font-weight:700;margin:0 0 8px}
+progress{width:100%;height:14px;accent-color:var(--lima)}
+.panel p{margin:8px 0 0}
+.suave,.meta,.nota,.fecha{color:var(--suave)}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.filtros .q{grid-column:1/-1}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+ul{list-style:none;margin:0;padding:0}
+.fila{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;display:grid;gap:6px}
+.nombre{all:unset;font-weight:700;font-size:1.05rem;cursor:pointer;min-height:28px}
+.nombre:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
+.acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.acciones select{width:auto;flex:1 1 140px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
+.chk input{width:28px;height:28px;min-height:0;accent-color:var(--lima)}
+#aviso{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#3a1620;border:1px solid #ff9d9d;border-radius:12px;padding:12px;margin-bottom:12px}
+[hidden]{display:none!important}
+dialog{background:var(--panel);color:#fff;border:1px solid var(--linea);border-radius:12px;width:calc(100% - 24px);max-width:520px;padding:16px;max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+label.campo{display:grid;gap:4px;margin:12px 0}
+.fila-btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.fila-btn .peligro{margin-left:auto}
+.emp li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+.emp button{min-height:44px;padding:8px 12px}
+.agregar-emp{display:flex;gap:8px}
+.agregar-emp input{flex:1}
+ol{padding-left:20px}ol li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <img src="andamia-noche.svg" alt="Andamia">
+  <div class="lado"><span id="estado" class="suave" role="status" aria-live="polite"></span><button id="salir" class="sec" type="button" hidden>Salir</button></div>
+</header>
+
+<main id="entrada" class="wrap" hidden>
+  <h1>Referidos</h1>
+  <div class="panel">
+    <p>Para entrar necesitas una llave de GitHub. Se crea una sola vez.</p>
+    <ol>
+      <li>Toca <a id="crear" href="https://github.com/settings/personal-access-tokens/new?name=Referidos&amp;description=Seguimiento+de+referidos&amp;target_name=andamia-online&amp;contents=write&amp;expires_in=90" target="_blank" rel="noopener noreferrer">Crear llave en GitHub</a>. Se abre con casi todo lleno.</li>
+      <li>En «Repository access» elige «Only select repositories» y marca solo <b>referidos-datos</b>.</li>
+      <li>Toca «Generate token» y copia el texto que empieza con <b>github_pat_</b>.</li>
+      <li>Pégalo aquí abajo.</li>
+    </ol>
+    <p class="suave">Si GitHub dice que falta aprobación, Nicolás debe aprobar el acceso en la organización andamia-online.</p>
+    <p class="suave">La llave se queda solo en este navegador. «Salir» la borra.</p>
+  </div>
+  <form id="f-entrada" class="panel">
+    <label class="campo">Tu llave<input id="tok" type="password" autocomplete="off" required></label>
+    <p id="err-entrada" role="alert"></p>
+    <button type="submit">Entrar</button>
+  </form>
+</main>
+
+<main id="falla" class="wrap" hidden>
+  <div class="panel"><p id="falla-txt" role="alert"></p><button id="reintentar" type="button">Reintentar</button></div>
+</main>
+
+<main id="app" class="wrap" hidden>
+  <div id="aviso" role="alert" hidden><span id="aviso-txt"></span><button id="aviso-x" class="sec" type="button">Cerrar</button></div>
+  <section class="panel" aria-label="Avance">
+    <p id="avance" class="grande"></p>
+    <progress id="barra" aria-labelledby="avance" value="0" max="1"></progress>
+    <p id="dias"></p>
+    <p id="contactados"></p>
+  </section>
+  <div class="filtros">
+    <label class="q"><span class="suave">Buscar por nombre</span><input id="q" type="search" autocomplete="off"></label>
+    <label><span class="suave">Responsable</span><select id="fr"><option value="">Todos</option></select></label>
+    <label><span class="suave">Estado</span><select id="fe"><option value="">Todos</option></select></label>
+    <label><span class="suave">Grupo</span><select id="fg"><option value="">Todos</option></select></label>
+  </div>
+  <div class="barra"><span id="conteo" class="suave"></span><button id="nuevo" type="button">Agregar persona</button></div>
+  <ul id="lista"></ul>
+</main>
+
+<dialog id="detalle" aria-labelledby="d-titulo">
+  <form id="f-detalle">
+    <h2 id="d-titulo">Editar contacto</h2>
+    <label class="campo">Nombre<input id="d-nombre" required pattern=".*\S.*"></label>
+    <label class="campo">Grupo<select id="d-grupo"></select></label>
+    <label class="campo">Responsable<select id="d-resp"></select></label>
+    <label class="campo">Nota<textarea id="d-nota"></textarea></label>
+    <label class="campo">Fecha de contacto<input id="d-fecha" type="date"></label>
+    <label class="campo">Próximo paso<input id="d-paso"></label>
+    <div class="campo">
+      <b>Empresas que presentó</b>
+      <span class="suave">Al agregar una, el estado pasa a «Presentó».</span>
+      <ul id="d-emp" class="emp"></ul>
+      <div class="agregar-emp"><input id="d-nueva" placeholder="Nombre de la empresa" aria-label="Nombre de la empresa"><button id="d-add" class="sec" type="button">Agregar</button></div>
+    </div>
+    <div class="fila-btn">
+      <button type="submit">Guardar</button>
+      <button id="d-cancelar" class="sec" type="button">Cancelar</button>
+      <button id="d-borrar" class="peligro" type="button">Borrar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="nueva" aria-labelledby="a-titulo">
+  <form id="f-nueva">
+    <h2 id="a-titulo">Agregar persona</h2>
+    <label class="campo">Nombre<input id="a-nombre" required pattern=".*\S.*"></label>
+    <label class="campo">Responsable<select id="a-resp"></select></label>
+    <label class="campo">Grupo<select id="a-grupo"></select></label>
+    <label class="campo">Nota<textarea id="a-nota"></textarea></label>
+    <div class="fila-btn"><button type="submit">Agregar</button><button id="a-cancelar" class="sec" type="button">Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="conf" aria-labelledby="conf-texto">
+  <p id="conf-texto"></p>
+  <div class="fila-btn"><button id="conf-si" type="button"></button><button id="conf-no" class="sec" type="button">No, dejarlo así</button></div>
+</dialog>
+
+<script>
+const API = 'https://api.github.com/repos/andamia-online/referidos-datos/contents/datos.json';
+const CLAVE = 'referidos_token';
+const ESTADOS = ['Por escribir', 'Escrito', 'Dijo que sí', 'Presentó', 'No por ahora'];
+const GRUPOS = ['Persona', 'Searcher', 'Empresa'];
+const RESPONSABLES = ['Carlos', 'Nicolás'];
+// campo del contacto -> id del input en el detalle
+const CAMPOS = [['nombre', 'd-nombre'], ['grupo', 'd-grupo'], ['responsable', 'd-resp'], ['nota', 'd-nota'], ['fecha_contacto', 'd-fecha'], ['proximo_paso', 'd-paso']];
+const MENSAJES = {
+  401: 'La llave no sirve o ya venció. Crea una nueva.',
+  403: 'La llave no tiene permiso, o falta aprobación. Revisa que sea solo del repo referidos-datos con permiso de escribir contenido. Quizá Nicolás deba aprobar el acceso en la organización.',
+  404: 'GitHub no encuentra el archivo. La llave no tiene permiso sobre referidos-datos, o falta que Nicolás apruebe el acceso en la organización.',
+};
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...hijos) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...hijos.filter(Boolean)); return e; };
+const plano = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const buscar = (d, id) => d.contactos.find(c => c.id === id);
+const hoyISO = () => new Date().toLocaleDateString('sv-SE');
+const aFecha = iso => new Date(iso + 'T00:00');
+
+class ErrorApi extends Error { constructor(status, mensaje) { super(mensaje); this.status = status; } }
+
+let token = null;
+try { token = localStorage.getItem(CLAVE); } catch { /* sin almacenamiento: se pide la llave cada vez */ }
+let confirmado = null;   // última versión que GitHub confirmó
+let cola = [];           // cambios pendientes, en orden
+let corriendo = false;
+let datos = null;        // confirmado + cola: lo que se pinta
+let listaPendiente = false;   // la lista no se rehace con un select enfocado; se pinta al soltarlo
+
+async function gh(metodo, cuerpo) {
+  let r;
+  try {
+    r = await fetch(API + (cuerpo ? '' : '?ref=main'), {
+      method: metodo, cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: cuerpo && JSON.stringify(cuerpo),
+    });
+  } catch {
+    throw new ErrorApi('red', 'No hay conexión con GitHub. Revisa tu internet.');
+  }
+  if (!r.ok) throw new ErrorApi(r.status, MENSAJES[r.status] || `GitHub respondió con error ${r.status}.`);
+  return r.json();
+}
+
+async function traer() {
+  const r = await gh('GET');
+  try {
+    const bytes = Uint8Array.from(atob(r.content.replace(/\n/g, '')), c => c.charCodeAt(0));
+    const d = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(d.contactos)) throw new Error('sin contactos');
+    d.contactos.forEach(c => { c.empresas ??= []; });
+    return { datos: d, sha: r.sha };
+  } catch {
+    throw new ErrorApi('formato', 'El archivo datos.json no tiene el formato esperado. No toqué nada.');
+  }
+}
+
+const codificar = d => btoa(Array.from(new TextEncoder().encode(JSON.stringify(d, null, 1) + '\n'), b => String.fromCharCode(b)).join(''));
+
+const conflicto = () => new ErrorApi('conflicto', 'Ya lo cambió el otro. Mira cómo quedó y vuelve a intentar.');
+const ausente = () => new ErrorApi('ausente', 'Esa persona ya no está en la lista.');
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+// Un cambio es { mensaje, aplicar(d), revisar?(d) }. aplicar no lanza nunca (también pinta la vista);
+// revisar compara con lo que hay en GitHub y lanza si el otro socio ya tocó lo mismo: solo corre en subir().
+// Trae lo último, revisa, aplica y sube. Si alguien guardó en medio (409/422), repite.
+async function subir({ mensaje, aplicar, revisar }) {
+  for (let intento = 1; ; intento++) {
+    const { datos: d, sha } = await traer();
+    try { revisar?.(d); } catch (e) { confirmado = d; throw e; }
+    aplicar(d);
+    try {
+      await gh('PUT', { message: mensaje, content: codificar(d), sha, branch: 'main' });
+      return d;
+    } catch (e) {
+      if (e.status === 'red' || e.status >= 500) return verificar(d, sha, e);
+      if (e.status !== 409 && e.status !== 422) throw e;
+      if (intento === 3) throw new ErrorApi(e.status, 'GitHub no aceptó el cambio; puede que alguien guardara al mismo tiempo. Inténtalo otra vez.');
+      await espera(intento * 400);
+    }
+  }
+}
+
+// El PUT falló sin respuesta clara: puede haber guardado. Se relee para saber.
+async function verificar(enviado, sha, errorPut) {
+  const incierto = new ErrorApi('incierto', 'No sé si quedó guardado. Recarga antes de repetir.');
+  let r;
+  try { r = await traer(); } catch { throw incierto; }
+  confirmado = r.datos;
+  if (JSON.stringify(r.datos) === JSON.stringify(enviado)) return enviado;
+  throw r.sha === sha ? errorPut : incierto;
+}
+
+function vista() {
+  datos = structuredClone(confirmado);
+  cola.forEach(c => c.aplicar(datos));
+  pintar();
+}
+
+function guardar(cambio) {
+  cola.push(cambio);
+  vista();
+  if (!corriendo) procesar();
+}
+
+async function procesar() {
+  corriendo = true;
+  let fallo = false;
+  $('estado').textContent = 'Guardando…';
+  while (cola.length) {
+    try {
+      confirmado = await subir(cola[0]);
+    } catch (e) {
+      fallo = true;
+      avisar(e.status === 'incierto' ? e.message : `No se guardó: ${e.message} Tu cambio se deshizo.`);
+      if (e.status === 401) {
+        const n = cola.length;
+        cola = []; corriendo = false;
+        return entrada(`${e.message} Se perdieron ${n} ${n === 1 ? 'cambio' : 'cambios'} sin guardar.`);
+      }
+    }
+    cola.shift();
+    vista();
+  }
+  corriendo = false;
+  $('estado').textContent = fallo ? 'No se guardó' : 'Guardado';
+}
+
+function avisar(texto) { $('aviso-txt').textContent = texto; $('aviso').hidden = false; }
+
+function ver(pantalla) {
+  ['entrada', 'falla', 'app'].forEach(p => { $(p).hidden = p !== pantalla; });
+  $('salir').hidden = !token;
+}
+
+function entrada(mensaje = '') {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  token = null;
+  try { localStorage.removeItem(CLAVE); } catch { /* nada que borrar */ }
+  $('estado').textContent = '';
+  $('err-entrada').textContent = mensaje;
+  ver('entrada');
+}
+
+async function cargar() {
+  confirmado = (await traer()).datos;
+  cola = [];
+  $('aviso').hidden = true;
+  ver('app');
+  vista();
+}
+
+async function arrancar() {
+  if (!token) return entrada();
+  try { await cargar(); } catch (e) {
+    if (e.status === 401) return entrada(e.message);
+    $('falla-txt').textContent = e.message;
+    ver('falla');
+  }
+}
+
+function fechaCorta(iso) { return iso ? aFecha(iso).toLocaleDateString('es', { day: 'numeric', month: 'short' }) : ''; }
+
+function pintar() {
+  const { contactos, meta, fecha_meta } = datos;
+  const presentadas = contactos.reduce((n, c) => n + c.empresas.length, 0);
+  $('avance').textContent = `${presentadas} de ${meta} empresas presentadas`;
+  $('barra').max = meta; $('barra').value = presentadas;
+  const dias = Math.round((aFecha(fecha_meta) - aFecha(hoyISO())) / 864e5);
+  $('dias').textContent = dias > 1 ? `Faltan ${dias} días para la meta.` : dias === 1 ? 'Falta 1 día para la meta.' : dias === 0 ? 'La meta es hoy.' : `La meta pasó hace ${-dias} días.`;
+  $('contactados').textContent = `${contactos.filter(c => c.estado !== 'Por escribir').length} de ${contactos.length} contactados`;
+
+  const q = plano($('q').value.trim()), r = $('fr').value, e = $('fe').value, g = $('fg').value;
+  const visibles = contactos.filter(c => plano(c.nombre).includes(q) && (!r || c.responsable === r) && (!e || c.estado === e) && (!g || c.grupo === g));
+  $('conteo').textContent = `${visibles.length} de ${contactos.length}`;
+
+  if (document.activeElement?.tagName === 'SELECT' && $('lista').contains(document.activeElement)) { listaPendiente = true; return; }
+  const foco = document.activeElement?.dataset?.k;
+  $('lista').replaceChildren(...(visibles.length ? visibles.map(fila) : [el('li', { className: 'suave', textContent: 'Nadie coincide con los filtros.' })]));
+  if (foco) $('lista').querySelector(`[data-k="${CSS.escape(foco)}"]`)?.focus();
+}
+
+function fila(c) {
+  const chk = el('input', { type: 'checkbox', checked: c.estado !== 'Por escribir' });
+  chk.dataset.k = c.id + ':chk';
+  chk.onchange = () => alternar(c.id, chk);
+  const sel = el('select', {}, ...ESTADOS.map(s => el('option', { value: s, textContent: s })));
+  sel.value = c.estado;
+  sel.dataset.k = c.id + ':sel';
+  sel.setAttribute('aria-label', 'Estado de ' + c.nombre);
+  sel.onchange = () => poner(c.id, sel.value);
+  const nombre = el('button', { type: 'button', className: 'nombre', textContent: c.nombre, onclick: () => detalle(c.id) });
+  nombre.dataset.k = c.id + ':nombre';
+  const li = el('li', { className: 'fila' },
+    el('div', {}, nombre,
+      el('div', { className: 'meta', textContent: [c.responsable, c.grupo !== 'Persona' && c.grupo].filter(Boolean).join(' · ') }),
+      c.nota && el('div', { className: 'nota', textContent: c.nota })),
+    el('div', { className: 'acciones' },
+      el('label', { className: 'chk' }, chk, 'Ya le escribí'), sel,
+      c.fecha_contacto && el('span', { className: 'fecha', textContent: fechaCorta(c.fecha_contacto) })));
+  li.onclick = ev => { if (!ev.target.closest('input,select,label,button')) detalle(c.id); };
+  return li;
+}
+
+function poner(id, estado) {
+  const hoy = hoyISO();
+  const visto = buscar(datos, id).estado;   // el estado que veía quien tocó
+  guardar({
+    mensaje: 'Referidos: cambia estado',
+    revisar(d) {
+      const c = buscar(d, id);
+      if (!c) throw ausente();
+      if (c.estado !== visto && c.estado !== estado) throw conflicto();
+    },
+    aplicar(d) {
+      const c = buscar(d, id);
+      if (!c) return;
+      c.estado = estado;
+      if (estado === 'Por escribir') c.fecha_contacto = '';
+      else if (!c.fecha_contacto) c.fecha_contacto = hoy;
+    },
+  });
+}
+
+function alternar(id, chk) {
+  const c = buscar(datos, id);
+  if (chk.checked) return poner(id, 'Escrito');
+  if (ESTADOS.indexOf(c.estado) < 2) return poner(id, 'Por escribir');
+  chk.checked = true;
+  confirmar(`Ya está en «${c.estado}». Si lo desmarcas, vuelve a «Por escribir» y se borra la fecha.`, 'Sí, desmarcar')
+    .then(si => si && poner(id, 'Por escribir'));
+}
+
+function confirmar(texto, boton) {
+  $('conf-texto').textContent = texto;
+  $('conf-si').textContent = boton;
+  const d = $('conf');
+  d.returnValue = 'no';
+  d.showModal();
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'si'), { once: true }));
+}
+
+let editando = null;   // { id, original, empresasOriginal, empresas }
+
+function pintarEmpresas() {
+  $('d-emp').replaceChildren(...editando.empresas.map(nombre => {
+    const quitar = el('button', { type: 'button', className: 'sec', textContent: 'Quitar' });
+    quitar.setAttribute('aria-label', 'Quitar ' + nombre);
+    quitar.onclick = () => { editando.empresas = editando.empresas.filter(x => x !== nombre); pintarEmpresas(); };
+    return el('li', {}, el('span', { textContent: nombre }), quitar);
+  }));
+}
+
+function detalle(id) {
+  const c = buscar(datos, id);
+  editando = { id, original: {}, empresasOriginal: [...c.empresas], empresas: [...c.empresas] };
+  CAMPOS.forEach(([k, i]) => { $(i).value = editando.original[k] = c[k] ?? ''; });
+  $('d-nueva').value = '';
+  pintarEmpresas();
+  $('detalle').showModal();
+}
+
+function agregarEmpresa() {
+  const v = $('d-nueva').value.trim();
+  if (v && !editando.empresas.includes(v)) editando.empresas.push(v);
+  $('d-nueva').value = '';
+  pintarEmpresas();
+  $('d-nueva').focus();
+}
+
+$('d-add').onclick = agregarEmpresa;
+$('d-nueva').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); agregarEmpresa(); } };
+$('d-cancelar').onclick = () => $('detalle').close();
+
+$('f-detalle').onsubmit = ev => {
+  ev.preventDefault();
+  if ($('d-nueva').value.trim()) agregarEmpresa();   // escrita pero sin tocar «Agregar»
+  const { id, original, empresasOriginal, empresas } = editando;
+  const hoy = hoyISO();
+  const cambios = {};
+  CAMPOS.forEach(([k, i]) => { const v = $(i).value.trim(); if (v !== original[k]) cambios[k] = v; });
+  const nuevas = empresas.filter(x => !empresasOriginal.includes(x));
+  const quitadas = empresasOriginal.filter(x => !empresas.includes(x));
+  $('detalle').close();
+  if (!Object.keys(cambios).length && !nuevas.length && !quitadas.length) return;
+  // Solo se envía lo que cambió; si el otro ya cambió ese mismo campo, es conflicto. Las empresas van como altas y bajas.
+  guardar({
+    mensaje: 'Referidos: edita contacto',
+    revisar(d) {
+      const c = buscar(d, id);
+      if (!c) throw ausente();
+      for (const k in cambios) if ((c[k] ?? '') !== original[k] && (c[k] ?? '') !== cambios[k]) throw conflicto();
+    },
+    aplicar(d) {
+      const c = buscar(d, id);
+      if (!c) return;
+      Object.assign(c, cambios);
+      c.empresas = c.empresas.filter(x => !quitadas.includes(x)).concat(nuevas.filter(x => !c.empresas.includes(x)));
+      if (nuevas.length) {
+        c.estado = 'Presentó';
+        if (!c.fecha_contacto) c.fecha_contacto = hoy;
+      }
+    },
+  });
+};
+
+$('d-borrar').onclick = async () => {
+  const { id } = editando;
+  const c = buscar(datos, id);
+  if (!c) { $('detalle').close(); return avisar(ausente().message); }
+  if (!await confirmar(`¿Borrar a ${c.nombre}? No se puede deshacer.`, 'Sí, borrar')) return;
+  $('detalle').close();
+  guardar({
+    mensaje: 'Referidos: borra contacto',
+    revisar(d) { if (!buscar(d, id)) throw ausente(); },
+    aplicar(d) { d.contactos = d.contactos.filter(x => x.id !== id); },
+  });
+};
+
+$('nuevo').onclick = () => { $('f-nueva').reset(); $('nueva').showModal(); };
+$('a-cancelar').onclick = () => $('nueva').close();
+$('f-nueva').onsubmit = ev => {
+  ev.preventDefault();
+  const c = {
+    id: crypto.randomUUID(), nombre: $('a-nombre').value.trim(), grupo: $('a-grupo').value,
+    responsable: $('a-resp').value, nota: $('a-nota').value.trim(), estado: 'Por escribir',
+    fecha_contacto: '', proximo_paso: '', empresas: [],
+  };
+  $('nueva').close();
+  // Con el mismo id no se repite: si una respuesta se perdió y el alta sí quedó, no se duplica.
+  guardar({
+    mensaje: 'Referidos: agrega persona',
+    aplicar(d) { if (!buscar(d, c.id)) d.contactos.push(structuredClone(c)); },
+  });
+};
+
+$('conf-si').onclick = () => $('conf').close('si');
+$('conf-no').onclick = () => $('conf').close('no');
+
+$('f-entrada').onsubmit = async ev => {
+  ev.preventDefault();
+  token = $('tok').value.trim();
+  if (!/^[\x21-\x7e]+$/.test(token)) {
+    token = null;
+    $('err-entrada').textContent = 'La llave tiene espacios o caracteres raros. Cópiala de nuevo, completa.';
+    return;
+  }
+  $('err-entrada').textContent = 'Comprobando…';
+  try {
+    await cargar();
+  } catch (e) {
+    token = null;
+    $('err-entrada').textContent = e.message;
+    return;
+  }
+  $('tok').value = '';
+  try { localStorage.setItem(CLAVE, token); } catch { avisar('Este navegador no deja guardar la llave. Tendrás que pegarla cada vez.'); }
+};
+
+$('salir').onclick = () => { if (cola.length) avisar('Espera a que termine de guardar para salir.'); else entrada(); };
+$('reintentar').onclick = arrancar;
+$('aviso-x').onclick = () => { $('aviso').hidden = true; };
+$('lista').addEventListener('focusout', () => { if (listaPendiente) setTimeout(() => { listaPendiente = false; pintar(); }); });
+// Al volver a la pestaña se traen los datos, salvo que haya algo guardándose o un diálogo abierto.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !token || !confirmado || cola.length || corriendo || document.querySelector('dialog[open]')) return;
+  try {
+    const nuevo = (await traer()).datos;
+    if (!cola.length && !corriendo) { confirmado = nuevo; vista(); }
+  } catch (e) {
+    if (e.status === 401) entrada(e.message);
+    else console.warn('No se pudo refrescar al volver a la pestaña:', e.message);   // la próxima acción mostrará el error si sigue
+  }
+});
+['q', 'fr', 'fe', 'fg'].forEach(i => $(i).addEventListener('input', () => datos && pintar()));
+
+const opciones = (valores, ...ids) => ids.forEach(i => $(i).append(...valores.map(v => el('option', { value: v, textContent: v }))));
+opciones(GRUPOS, 'fg', 'd-grupo', 'a-grupo');
+opciones(RESPONSABLES, 'fr', 'd-resp', 'a-resp');
+opciones(ESTADOS, 'fe');
+
+addEventListener('beforeunload', ev => { if (cola.length) { ev.preventDefault(); ev.returnValue = ''; } });
+arrancar();
+</script>
+</body>
+</html>
